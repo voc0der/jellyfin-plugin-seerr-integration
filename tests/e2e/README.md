@@ -3,9 +3,9 @@
 Drives the Requests page in a real Jellyfin with this repository's build of the plugin, the
 released Seerr Proxy and JavaScript Injector, and a real Seerr, all in throwaway containers.
 
-It checks that Requests appears in each display mode's navigation, that discovery, search,
-details, requests, edits and cancels work, and that every request lands in Seerr as the user
-who made it.
+It checks that Requests appears in each display mode's navigation, that a phone keeps its side
+menu on the Requests page, as on Home, that discovery, search, details, requests, edits and
+cancels work, and that every request lands in Seerr as the user who made it.
 
 ## Running
 

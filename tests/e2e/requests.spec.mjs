@@ -51,6 +51,20 @@ function expectIdentityBlind(calls) {
     }
 }
 
+// The app bar a phone gets on Home: the menu button and the action buttons on one row, with none
+// of the wide screen's links and no Requests link.
+async function expectPhoneAppBar(page) {
+    const appBar = page.locator('.MuiAppBar-root');
+    await expect(appBar.locator('button[aria-label="Open Menu"]')).toBeVisible();
+    await expect(appBar.locator('a[href="#/home?tab=1"]')).toHaveCount(0);
+    await expect(appBar.locator('[data-seerr-integration-nav]')).toHaveCount(0);
+    await expect.poll(() => appBar.locator('.MuiToolbar-root').first().evaluate(toolbar => {
+        const boxes = Array.from(toolbar.children).map(child => child.getBoundingClientRect());
+        return toolbar.scrollWidth <= toolbar.clientWidth
+            && Math.max(...boxes.map(box => box.top)) < Math.min(...boxes.map(box => box.bottom));
+    })).toBe(true);
+}
+
 test('Requests sits right after Home in the legacy drawer', async ({ page }) => {
     await signIn(page, stack().users.alice, 'desktop-legacy');
     await page.locator('.mainDrawerButton').click();
@@ -102,8 +116,41 @@ test('Requests sits after Favorites in the Modern phone menu', async ({ browser 
         await entry.click();
         await expect(page).toHaveURL(/#\/requests$/);
         await expect(page.locator('#seerrIntegrationPage')).toBeVisible();
-        await expect(page.locator('.MuiDrawer-root .MuiBackdrop-root')).toHaveCount(0);
+        // The Requests page keeps the menu, closed, and it stays closed.
+        const menu = page.locator('.MuiDrawer-root .MuiDrawer-paper');
+        await expect(menu).toBeHidden();
         await expect(page.locator('[data-row="trending"] .card').first()).toBeVisible();
+        await page.waitForTimeout(1000);
+        await expect(menu).toBeHidden();
+    } finally {
+        await context.close();
+    }
+});
+
+test('on a phone the Requests page keeps the side menu, as Home does', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 412, height: 860 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    try {
+        await signIn(page, stack().users.alice);
+        await openRequests(page);
+        await expectPhoneAppBar(page);
+        await page.locator('.MuiAppBar-root button[aria-label="Open Menu"]').click();
+        const entry = page.locator('.MuiDrawer-root [data-seerr-integration-nav="menu"]');
+        await expect(entry).toBeVisible();
+        await expect(entry.locator('a')).toHaveClass(/Mui-selected/);
+
+        // A reload, like a link straight to Requests, draws the layout before this plugin's
+        // script runs.
+        await page.reload();
+        await expect(page.locator('#seerrIntegrationPage')).toBeVisible();
+        await expectPhoneAppBar(page);
+
+        // On its side the phone is past the breakpoint and gets the app bar links, Requests
+        // included.
+        await page.setViewportSize({ width: 915, height: 412 });
+        await expect(page.locator('.MuiAppBar-root [data-seerr-integration-nav="appbar"]')).toBeVisible();
+        await page.setViewportSize({ width: 412, height: 860 });
+        await expectPhoneAppBar(page);
     } finally {
         await context.close();
     }
