@@ -107,10 +107,26 @@ default), Desktop (Legacy), Mobile (Legacy) and TV.
 | TV | `.mainDrawer`, but its button is hidden | the same drawer entry, not reachable |
 
 The Modern entries are clones of the Favorites link, so they carry the same Material UI classes
-and follow the theme exactly. Clones have none of React's handlers, so the phone menu entry
-closes the drawer by clicking its backdrop, as Plugin Pages does for its menu. A
-`MutationObserver`, coalesced to one check per frame, puts an entry back whenever Jellyfin Web
-re-renders its navigation.
+and follow the theme exactly. Clones have none of React's handlers. Jellyfin Web closes the phone
+menu on any click inside it from a wrapper around its items, the clone's included; where there is
+no such wrapper the entry closes the drawer by clicking its backdrop, as Plugin Pages does for its
+menu. A `MutationObserver`, coalesced to one check per frame, puts an entry back whenever Jellyfin
+Web re-renders its navigation.
+
+Below Material UI's md breakpoint (900px) the Modern layout gives a phone its menu button and side
+menu only on routes in Jellyfin Web's own list. Anywhere else it shows the wide screen's app bar
+links, which do not fit a phone. `#/requests` is not on that list, so the page puts it there: it
+finds the route objects Jellyfin Web exports as `ASYNC_USER_ROUTES` in its webpack module registry
+(by that name, through `self.webpackChunk`, never by module id) and gives the first one a `path`
+that reads as `requests` while the Requests page is open and as its own the rest of the time.
+Jellyfin Web's router copied its paths when it was built, so only the layout's check sees the
+difference. Arr Calendar does the same for `#/calendar`; each wraps whatever `path` it finds, so
+the two compose in either order. A reload or a link straight to Requests draws the layout before
+the script runs, so the page then replaces the history entry with a new key and raises
+`popstate`, which makes React Router draw the same route again. Nothing is patched on disk. It
+depends on how Jellyfin Web is built, though: if the registry or the export is not there, nothing
+changes and a phone keeps the app bar links on Requests. Requests is never added to those links
+below the breakpoint, on any route.
 
 ## The page
 

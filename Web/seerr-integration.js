@@ -34,6 +34,9 @@
     const DISCOVER_TTL_MS = 5 * 60 * 1000;
     const SESSION_TTL_MS = 5 * 60 * 1000;
     const ADD_TO_QUEUE_PATH = 'M21 3H3c-1.11 0-2 .89-2 2v12c0 1.1.89 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.11-.9-2-2-2zm0 14H3V5h18v12zm-5-7v2h-3v3h-2v-3H8v-2h3V7h2v3h3z';
+    // Material UI's md breakpoint: below it Jellyfin Web's Modern layout has a phone menu rather
+    // than app bar links.
+    const WIDE_QUERY = '(min-width: 900px)';
 
     function readVersion() {
         const script = document.currentScript;
@@ -949,6 +952,10 @@ html.${ACTIVE_CLASS} .mainAnimatedPage:not(#${PAGE_ID}) { display: none !importa
         document.querySelectorAll('[' + NAV_ATTR + ']').forEach(function (node) { node.remove(); });
     }
 
+    function matches(query) {
+        return !!(window.matchMedia && window.matchMedia(query).matches);
+    }
+
     function setLastTextNode(element, text) {
         for (let node = element.lastChild; node; node = node.previousSibling) {
             if (node.nodeType === 3 && node.textContent.trim()) {
@@ -992,8 +999,25 @@ html.${ACTIVE_CLASS} .mainAnimatedPage:not(#${PAGE_ID}) { display: none !importa
 
     // The Modern app bar on wide screens: a sibling of Favorites, cloned so it carries the
     // same Material UI classes and so follows the theme exactly.
-    function ensureAppBarEntry() {
+    function ensureAppBarEntry(active) {
         const favorites = document.querySelector('.MuiAppBar-root a[href="#/home?tab=1"]');
+        if (favorites && !matches(WIDE_QUERY)) {
+            // A phone only gets these links on a route Jellyfin Web has no phone menu for, and
+            // they already overflow it, so nothing is added to them. On the Requests page's own
+            // route the layout is drawn again to pick up the phone menu (see
+            // installPhoneMenuRoute).
+            const stale = favorites.parentNode.querySelector('[' + NAV_ATTR + '="appbar"]');
+            if (stale) {
+                stale.remove();
+            }
+
+            if (active) {
+                redrawLayout();
+            }
+
+            return;
+        }
+
         if (!favorites || favorites.parentNode.querySelector('[' + NAV_ATTR + '="appbar"]')) {
             return;
         }
@@ -1044,9 +1068,14 @@ html.${ACTIVE_CLASS} .mainAnimatedPage:not(#${PAGE_ID}) { display: none !importa
                 setLastTextNode(link, 'Requests');
             }
 
-            // The clone has none of React's handlers, so close the menu the way a click
-            // outside it would.
+            // Jellyfin Web closes the menu on any click inside it, the clone's included, from a
+            // wrapper around its items. Without one, close it the way a click outside it would.
+            // Doing both would open it again now that the Requests page keeps the menu.
             link.addEventListener('click', function () {
+                if (link.closest('.MuiDrawer-paper [role="presentation"]')) {
+                    return;
+                }
+
                 const root = link.closest('.MuiDrawer-root');
                 const backdrop = root && root.querySelector('.MuiBackdrop-root');
                 if (backdrop) {
@@ -1062,6 +1091,85 @@ html.${ACTIVE_CLASS} .mainAnimatedPage:not(#${PAGE_ID}) { display: none !importa
         }
     }
 
+    // Jellyfin Web's Modern layout gives a phone its menu button and side menu only on routes in
+    // its own list, which #/requests is not, so there a phone got the wide screen's app bar links
+    // instead, more than fit. The list holds the route objects Jellyfin Web exports as
+    // ASYNC_USER_ROUTES, found by that name in its webpack module registry, so the first of them
+    // is given a path that reads as the Requests page's while it is open and as its own the rest
+    // of the time. Jellyfin Web's router copied every path when it was built, so nothing else
+    // sees the difference. Nothing is patched on disk, and if anything is not where it is
+    // expected nothing changes: a phone keeps the app bar links there, without a Requests link.
+    let phoneMenuRoute = false;
+
+    function installPhoneMenuRoute() {
+        const chunks = window.webpackChunk;
+        if (!chunks || typeof chunks.push !== 'function') {
+            return;
+        }
+
+        try {
+            // A chunk that brings a runtime callback is handed webpack's require.
+            let webpackRequire = null;
+            chunks.push([['seerr-integration-phone-menu'], {}, function (required) { webpackRequire = required; }]);
+            if (!webpackRequire || !webpackRequire.m) {
+                return;
+            }
+
+            const lists = [];
+            Object.keys(webpackRequire.m).forEach(function (id) {
+                if (!/ASYNC_USER_ROUTES\s*:/.test(Function.prototype.toString.call(webpackRequire.m[id]))) {
+                    return;
+                }
+
+                try {
+                    const list = webpackRequire(id).ASYNC_USER_ROUTES;
+                    if (Array.isArray(list) && lists.indexOf(list) === -1) {
+                        lists.push(list);
+                    }
+                } catch (e) {
+                    // A module that cannot load now is not one the layout has used.
+                }
+            });
+
+            lists.forEach(function (list) {
+                const route = list[0];
+                const descriptor = route && Object.getOwnPropertyDescriptor(route, 'path');
+                if (!descriptor || !descriptor.configurable) {
+                    return;
+                }
+
+                // Arr Calendar does the same for #/calendar, so each defers to what was there.
+                let value = descriptor.value;
+                const read = descriptor.get || function () { return value; };
+                const write = descriptor.set || function (next) { value = next; };
+                Object.defineProperty(route, 'path', {
+                    configurable: true,
+                    enumerable: descriptor.enumerable,
+                    get: function () { return parseRoute(window.location.hash) ? ROUTE.slice(1) : read.call(this); },
+                    set: function (next) { write.call(this, next); }
+                });
+                phoneMenuRoute = true;
+            });
+        } catch (e) {
+            console.warn('Seerr Integration: phones keep the app bar links on Requests', e);
+        }
+    }
+
+    // Jellyfin Web picks the phone menu or the app bar links when it draws the layout, which a
+    // reload or a link straight to Requests does before this script runs. A history entry with a
+    // new key makes React Router draw the same route again, in place. Once per address.
+    let redrawnFor = null;
+    function redrawLayout() {
+        if (!phoneMenuRoute || redrawnFor === window.location.hash) {
+            return;
+        }
+
+        redrawnFor = window.location.hash;
+        const state = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+        window.history.replaceState(Object.assign({}, state, { key: Math.random().toString(36).slice(2, 10) }), '', window.location.href);
+        window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    }
+
     function ensureNav() {
         if (!isSignedIn()) {
             removeNav();
@@ -1070,7 +1178,7 @@ html.${ACTIVE_CLASS} .mainAnimatedPage:not(#${PAGE_ID}) { display: none !importa
 
         const active = !!parseRoute(window.location.hash);
         ensureLegacyDrawerEntry(active);
-        ensureAppBarEntry();
+        ensureAppBarEntry(active);
         ensureModernMenuEntry(active);
     }
 
@@ -2275,6 +2383,17 @@ html.${ACTIVE_CLASS} .mainAnimatedPage:not(#${PAGE_ID}) { display: none !importa
         injectStyles();
         window.addEventListener('hashchange', onLocationChange);
         window.addEventListener('popstate', onLocationChange);
+        if (window.matchMedia) {
+            const wide = window.matchMedia(WIDE_QUERY);
+            const onChange = function () { queueNav(); };
+            if (typeof wide.addEventListener === 'function') {
+                wide.addEventListener('change', onChange);
+            } else if (typeof wide.addListener === 'function') {
+                wide.addListener(onChange);
+            }
+        }
+
+        installPhoneMenuRoute();
         new MutationObserver(queueNav).observe(document.body, { childList: true, subtree: true });
         // Another page shown by Jellyfin always wins over this one.
         document.addEventListener('viewshow', function (event) {
