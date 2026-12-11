@@ -182,6 +182,13 @@ test('seasonsToSubmit honours the partial requests setting', () => {
     assert.deepEqual(plain(model.seasonsToSubmit([3, 1], [1, 2, 3], true)), [1, 3]);
     assert.deepEqual(plain(model.seasonsToSubmit([1, 9], [1, 2, 3], true)), [1]);
     assert.deepEqual(plain(model.seasonsToSubmit([1], [1, 2, 3], false)), [1, 2, 3]);
+    assert.deepEqual(plain(model.seasonsToSubmit([], [1, 2, 3], false)), [1, 2, 3]);
+});
+
+test('choosing no seasons requests all of them', () => {
+    assert.equal(model.ALL_SEASONS, 'all');
+    assert.equal(model.seasonsToSubmit([], [1, 2, 3], true), model.ALL_SEASONS);
+    assert.equal(model.seasonsToSubmit([9], [1, 2, 3], true), model.ALL_SEASONS);
 });
 
 test('request bodies carry the media only, never an identity', () => {
@@ -194,7 +201,10 @@ test('request bodies carry the media only, never an identity', () => {
     const noTvdb = plain(model.buildRequestBody('tv', { id: 7, externalIds: { tvdbId: null } }, false, [1]));
     assert.equal('tvdbId' in noTvdb, false);
 
-    for (const body of [movieBody, tvBody, noTvdb]) {
+    const allBody = plain(model.buildRequestBody('tv', SERIES, false, model.ALL_SEASONS));
+    assert.deepEqual(allBody, { mediaType: 'tv', mediaId: 1396, is4k: false, seasons: 'all', tvdbId: 81189 });
+
+    for (const body of [movieBody, tvBody, noTvdb, allBody]) {
         for (const key of ['userId', 'user', 'requestedBy', 'modifiedBy']) {
             assert.equal(key in body, false, key);
         }

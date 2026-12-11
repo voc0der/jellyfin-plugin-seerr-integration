@@ -364,3 +364,28 @@ test('a download in progress shows how far it has got', async ({ page }) => {
     await expect(progress.locator('[role="progressbar"]')).toHaveAttribute('aria-valuenow', '75');
     await expect(page.locator('.sui-details .sui-chip')).toContainText('Requested');
 });
+
+test('alice requests the rest of the series by choosing no season, and Seerr gets all seasons', async ({ page }) => {
+    const { users } = stack();
+    const calls = recordCalls(page);
+    await signIn(page, users.alice);
+    await openRequests(page, `?view=tv&id=${SERIES.id}`);
+    await page.locator('[data-action="request-tv"][data-4k="false"]').click();
+
+    const dialog = page.locator('.sui-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.sui-dialog-list input:not([disabled]):checked')).toHaveCount(0);
+    await expect(dialog.locator('[data-dialog-action="confirm"]')).toHaveText('Request all seasons');
+    await dialog.locator('[data-dialog-action="confirm"]').click();
+    await expect(page.locator('.sui-toast')).toContainText('Requested Breaking Bad');
+
+    const sent = calls.filter(call => call.method === 'POST' && /\/Plugins\/SeerrProxy\/api\/v1\/request$/.test(call.url));
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse(sent[0].body).seasons).toBe('all');
+
+    // Bob holds seasons 1 and 2, so Seerr gives alice the rest.
+    const mine = (await seerrRequestsFor(SERIES.id)).filter(request => request.requestedBy.id === users.alice.seerrId);
+    expect(mine).toHaveLength(1);
+    expect(mine[0].seasons.map(season => season.seasonNumber).sort()).toEqual([3, 4, 5]);
+    expectIdentityBlind(calls);
+});
