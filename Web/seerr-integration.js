@@ -91,6 +91,10 @@
         COMPLETED: 5
     };
 
+    // A series request's `seasons` may be this instead of a list: Seerr then requests every
+    // season of the series that is not already requested or available.
+    const ALL_SEASONS = 'all';
+
     // Seerr's own hasPermission: an admin holds everything, a list is all-of by default.
     function hasPermission(userPermissions, required, type) {
         const value = Number(userPermissions) || 0;
@@ -283,13 +287,16 @@
 
     // Seasons the request dialog would submit. When the server does not allow partial
     // requests, every season still open goes in together, as Seerr's own modal does.
+    // Choosing none asks Seerr for all seasons: it expands ALL_SEASONS itself and skips
+    // the ones already requested or available.
     function seasonsToSubmit(selected, open, partialRequestsEnabled) {
         if (!partialRequestsEnabled) {
             return open.slice();
         }
 
-        return selected.filter(function (number) { return open.indexOf(number) !== -1; })
+        const chosen = selected.filter(function (number) { return open.indexOf(number) !== -1; })
             .sort(function (a, b) { return a - b; });
+        return chosen.length ? chosen : ALL_SEASONS;
     }
 
     // A request body, built from the media only. The proxy strips identity fields anyway;
@@ -297,7 +304,7 @@
     function buildRequestBody(mediaType, details, is4k, seasons) {
         const body = { mediaType: mediaType, mediaId: details.id, is4k: !!is4k };
         if (mediaType === 'tv') {
-            body.seasons = seasons.slice();
+            body.seasons = seasons === ALL_SEASONS ? ALL_SEASONS : seasons.slice();
             const tvdbId = details.externalIds && details.externalIds.tvdbId;
             if (typeof tvdbId === 'number' && tvdbId > 0) {
                 body.tvdbId = tvdbId;
@@ -664,6 +671,7 @@
         Permission: Permission,
         MediaStatus: MediaStatus,
         RequestStatus: RequestStatus,
+        ALL_SEASONS: ALL_SEASONS,
         hasPermission: hasPermission,
         canRequest: canRequest,
         is4kEnabled: is4kEnabled,
@@ -2129,7 +2137,7 @@ html.${ACTIVE_CLASS} .mainAnimatedPage:not(#${PAGE_ID}) { display: none !importa
         const title = titleOf(details);
         const heading = (editing ? 'Edit request: ' : 'Request ') + title + (is4k ? ' in 4K' : '');
         const intro = partial
-            ? 'Choose the seasons to request.'
+            ? (editing ? 'Choose the seasons to request.' : 'Choose the seasons to request, or none to request them all.')
             : 'This server requests every remaining season together.';
 
         const rows = seasons.map(function (season) {
@@ -2164,11 +2172,14 @@ html.${ACTIVE_CLASS} .mainAnimatedPage:not(#${PAGE_ID}) { display: none !importa
                 chosen = editing
                     ? selected.sort(function (a, b) { return a - b; })
                     : seasonsToSubmit(selected, open, partial);
-                const count = chosen.length;
+                const everySeason = chosen === ALL_SEASONS;
+                const count = everySeason ? open.length : chosen.length;
                 confirm.disabled = count === 0;
                 confirm.textContent = editing
                     ? (count ? 'Save ' + count + (count === 1 ? ' season' : ' seasons') : 'Choose at least one season')
-                    : (count ? 'Request ' + count + (count === 1 ? ' season' : ' seasons') : 'Choose seasons');
+                    : everySeason
+                        ? 'Request all seasons'
+                        : (count ? 'Request ' + count + (count === 1 ? ' season' : ' seasons') : 'Choose seasons');
                 if (all) {
                     all.checked = boxes.length > 0 && boxes.every(function (box) { return box.checked; });
                 }
@@ -2184,7 +2195,7 @@ html.${ACTIVE_CLASS} .mainAnimatedPage:not(#${PAGE_ID}) { display: none !importa
             boxes.forEach(function (box) { box.addEventListener('change', update); });
             update();
         }).then(function (result) {
-            return result === 'confirm' && chosen && chosen.length ? chosen : null;
+            return result === 'confirm' && (chosen === ALL_SEASONS || (chosen && chosen.length)) ? chosen : null;
         });
     }
 
