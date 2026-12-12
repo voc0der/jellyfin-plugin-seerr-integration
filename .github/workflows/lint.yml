@@ -23,6 +23,7 @@ jobs:
         Configuration/configPage.html
       format-projects: tests/Jellyfin.Plugin.SeerrIntegration.Tests/Jellyfin.Plugin.SeerrIntegration.Tests.csproj
       test-projects: tests/Jellyfin.Plugin.SeerrIntegration.Tests/Jellyfin.Plugin.SeerrIntegration.Tests.csproj
+      coverage-minimum: 95
       node-tests: tests/web/
       page-scripts: |
         Web/seerr-integration.js

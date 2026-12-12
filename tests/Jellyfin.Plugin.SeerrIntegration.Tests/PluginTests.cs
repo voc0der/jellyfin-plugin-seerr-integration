@@ -45,6 +45,19 @@ public class PluginTests
         Assert.Contains(Plugin.PluginId.ToString("D"), reader.ReadToEnd(), StringComparison.Ordinal);
     }
 
+    // JavaScript Injector is optional, so uninstalling must not depend on it being loaded.
+    // The test host has no injector, which is the case this pins.
+    [Fact]
+    public void OnUninstalling_CompletesWithoutJavaScriptInjector()
+    {
+        var plugin = PluginTestHost.WithConfiguration(new PluginConfiguration());
+
+        Assert.Null(JavaScriptInjectorBridge.LocatePluginInterface());
+        var error = Record.Exception(plugin.OnUninstalling);
+
+        Assert.Null(error);
+    }
+
     [Fact]
     public void Configuration_ShowsThePageByDefault()
     {
