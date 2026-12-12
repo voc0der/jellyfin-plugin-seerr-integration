@@ -156,6 +156,26 @@ public class BrowserScriptRegistrarTests
         Assert.Equal(1, injector.RegisterCalls);
     }
 
+    // The registrar runs inside the settings save's ConfigurationChanged event, so anything
+    // that escapes it would fail the save. A broken log sink is one way for that to happen.
+    [Fact]
+    public async Task SettingsSave_SucceedsWhenRegisteringThrowsUnexpectedly()
+    {
+        var plugin = PluginTestHost.WithConfiguration(new PluginConfiguration { Enabled = false });
+        var injector = new CountingInjector();
+        var logger = new InformationThrowingLogger();
+        var registrar = injector.CreateRegistrar(logger);
+        await registrar.StartAsync(CancellationToken.None);
+
+        var error = Record.Exception(() => plugin.UpdateConfiguration(new PluginConfiguration { Enabled = true }));
+
+        Assert.Null(error);
+        Assert.Equal(1, injector.RegisterCalls);
+        var logged = Assert.Single(logger.Errors);
+        Assert.IsType<InvalidOperationException>(logged);
+        await registrar.StopAsync(CancellationToken.None);
+    }
+
     [Fact]
     public void EmbeddedLoader_LoadsThePageFromThisPluginsVersionedEndpoint()
     {
@@ -175,6 +195,35 @@ public class BrowserScriptRegistrarTests
         Assert.DoesNotContain("=>", script, StringComparison.Ordinal);
         Assert.DoesNotContain("`", script, StringComparison.Ordinal);
         Assert.DoesNotMatch(new Regex(@"(?<![\w$-])(let|const|class|async|await)\s+[\w$]"), script);
+    }
+
+    private sealed class InformationThrowingLogger : ILogger<BrowserScriptRegistrar>
+    {
+        public List<Exception?> Errors { get; } = new();
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull
+            => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Information)
+            {
+                throw new InvalidOperationException("log sink unavailable");
+            }
+
+            if (logLevel == LogLevel.Error)
+            {
+                Errors.Add(exception);
+            }
+        }
     }
 
     private sealed class CountingInjector
