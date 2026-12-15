@@ -156,6 +156,29 @@ public class BrowserScriptRegistrarTests
         Assert.Equal(1, injector.RegisterCalls);
     }
 
+    // Jellyfin can start hosted services before the plugin instance exists.
+    [Fact]
+    public async Task StartAsync_WithoutThePluginLoaded_LeavesTheInjectorAlone()
+    {
+        var previous = Plugin.Instance;
+        typeof(Plugin).GetProperty(nameof(Plugin.Instance))!.SetValue(null, null);
+        try
+        {
+            var injector = new CountingInjector();
+            var registrar = injector.CreateRegistrar(new ListLogger<BrowserScriptRegistrar>());
+
+            await registrar.StartAsync(CancellationToken.None);
+            await registrar.StopAsync(CancellationToken.None);
+
+            Assert.Equal(0, injector.RegisterCalls);
+            Assert.Equal(LoaderRegistrationState.Pending, registrar.State);
+        }
+        finally
+        {
+            typeof(Plugin).GetProperty(nameof(Plugin.Instance))!.SetValue(null, previous);
+        }
+    }
+
     // The registrar runs inside the settings save's ConfigurationChanged event, so anything
     // that escapes it would fail the save. A broken log sink is one way for that to happen.
     [Fact]
