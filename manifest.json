@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/voc0der/jellyfin-plugin-seerr-integration/main/icon.png",
     "versions": [
       {
+        "version": "1.0.0.5",
+        "changelog": "## What's Changed\n\n- test(coverage): cover the injector search and a start without the plugin, and hold 98.5% (57bb146)\n- refactor(browser): search for the injector over a list of assemblies (c197fa6)\n- test(coverage): cover uninstalling and a failing settings-save hook, and hold 95% (#17) (5f1d305)\n- chore(deps): update dependency microsoft.net.test.sdk to 18.13.0 (#16) (203b200)\n- chore(release): update the plugin catalogue for 1.0.0.4 (16e9299)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-seerr-integration/compare/1.0.0.4...1.0.0.5\n",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/voc0der/jellyfin-plugin-seerr-integration/releases/download/1.0.0.5/Seerr_Integration_1.0.0.5.zip",
+        "checksum": "46d1c4c4e15e10522239976b265e16a2",
+        "timestamp": "2026-12-15T12:47:16Z"
+      },
+      {
         "version": "1.0.0.4",
         "changelog": "## What's Changed\n\n- feat(requests): request all seasons when none is chosen (db8a652)\n- chore(deps): pin dependencies (#14) (0a99ded)\n- refactor(ci): use the shared plugin workflows from jellyfin-plugins (#13) (414efff)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-seerr-integration/compare/1.0.0.3...1.0.0.4\n",
         "targetAbi": "12.0.0.0",
