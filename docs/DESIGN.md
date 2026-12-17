@@ -263,6 +263,7 @@ plugin's script as one file.
 tests/Jellyfin.Plugin.SeerrIntegration.Tests   xUnit: the injector bridge, registration, the asset endpoint
 tests/web                                      node:test: permissions, request states, routes, the proxy client
 tests/e2e                                      Playwright: Jellyfin 12.4, Seerr Proxy, JavaScript Injector, real Seerr
+tests/e2e/android.mjs                          the menu hint in the official Jellyfin Android app, locally
 ```
 
 The end-to-end harness installs the released Seerr Proxy and JavaScript Injector next to this
