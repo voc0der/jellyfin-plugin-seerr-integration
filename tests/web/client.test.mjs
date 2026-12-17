@@ -462,3 +462,53 @@ test('describeError explains every way the page can be blocked', () => {
     assert.match(model.describeError(new E(429, 'RateLimited', '', 30)).text, /30 seconds/);
     assert.equal(model.describeError(new Error('boom')).blocking, false);
 });
+
+test('the menu hint is due while it is on and newer than what the user dealt with', () => {
+    const hint = (overrides) => Object.assign({ Enabled: true, Text: 'Request movies and shows here', Revision: 2 }, overrides);
+    assert.equal(model.hintIsDue(hint(), undefined), true);
+    assert.equal(model.hintIsDue(hint(), '1'), true);
+    assert.equal(model.hintIsDue(hint(), '2'), false);
+    assert.equal(model.hintIsDue(hint(), '7'), false);
+    assert.equal(model.hintIsDue(hint(), 'garbage'), true);
+    assert.equal(model.hintIsDue(hint({ Enabled: false }), undefined), false);
+    assert.equal(model.hintIsDue(hint({ Text: '   ' }), undefined), false);
+    assert.equal(model.hintIsDue(hint({ Revision: 0 }), undefined), false);
+    // Read whichever casing the server used.
+    assert.equal(model.hintIsDue({ enabled: true, text: 'Hi', revision: 1 }, '0'), true);
+    assert.equal(model.hintIsDue(null, undefined), false);
+});
+
+test('the menu hint only belongs on Home', () => {
+    assert.equal(model.isHomeRoute('#/home'), true);
+    assert.equal(model.isHomeRoute('#/home?tab=1'), true);
+    assert.equal(model.isHomeRoute('#/home.html'), false);
+    assert.equal(model.isHomeRoute('#/homevideos'), false);
+    assert.equal(model.isHomeRoute('#/requests'), false);
+    assert.equal(model.isHomeRoute('#/dashboard'), false);
+    assert.equal(model.isHomeRoute(''), false);
+    assert.equal(model.isHomeRoute(undefined), false);
+});
+
+test('the menu hint points under its target, with the bubble on the side that has room', () => {
+    const viewport = { width: 393, height: 727 };
+    const bubble = { width: 220, height: 32 };
+
+    // The phone's menu button, top left: arrow under it, bubble to its right.
+    const menu = plain(model.placeHint({ left: 13, top: 1, width: 46, height: 46 }, bubble, viewport));
+    assert.equal(menu.side, 'right');
+    assert.deepEqual(menu.arrow, { left: 30, top: 49 });
+    assert.deepEqual(menu.bubble, { left: 62, top: 63 });
+
+    // Something on the right half: bubble to its left.
+    const right = plain(model.placeHint({ left: 330, top: 1, width: 46, height: 46 }, bubble, viewport));
+    assert.equal(right.side, 'left');
+    assert.equal(right.arrow.left, 329);
+    assert.equal(right.bubble.left, 107);
+
+    // Never off screen, whichever side.
+    const tight = plain(model.placeHint({ left: 100, top: 0, width: 40, height: 40 }, { width: 300, height: 30 }, { width: 320, height: 600 }));
+    assert.equal(tight.side, 'right');
+    assert.equal(tight.bubble.left, 12);
+    const edge = plain(model.placeHint({ left: 300, top: 0, width: 10, height: 40 }, { width: 310, height: 30 }, { width: 320, height: 600 }));
+    assert.equal(edge.bubble.left, 8);
+});

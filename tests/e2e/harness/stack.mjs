@@ -60,7 +60,7 @@ const sha256Of = bytes => createHash('sha256').update(bytes).digest('hex');
 
 // A cached copy is used only if it still matches the checksum. A download lands beside the
 // cache and replaces it only once its checksum has been checked.
-async function download({ url, sha256 }) {
+export async function download({ url, sha256 }) {
     const target = join(HARNESS_ROOT, '.cache', basename(new URL(url).pathname));
     const cached = await readFile(target).catch(() => null);
     if (cached && sha256Of(cached) === sha256) {
@@ -74,7 +74,7 @@ async function download({ url, sha256 }) {
     if (actual !== sha256) {
         await rm(partial, { force: true });
         throw new Error(`${url} has SHA-256 ${actual}, not the pinned ${sha256}. `
-            + 'For another release, set the matching *_ZIP_SHA256 variable.');
+            + 'For another release, set the matching *_SHA256 variable.');
     }
 
     await rename(partial, target);
@@ -159,7 +159,7 @@ async function retry(fn, attempts = 30) {
     throw last;
 }
 
-async function jellyfin(base, method, path, { token, body } = {}) {
+export async function jellyfin(base, method, path, { token, body } = {}) {
     const response = await fetch(base + path, {
         method,
         headers: {

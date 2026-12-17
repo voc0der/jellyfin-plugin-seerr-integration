@@ -129,6 +129,103 @@ public class SeerrIntegrationControllerTests
         Assert.IsType<NotFoundResult>(controller.GetRegistration().Result);
     }
 
+    [Fact]
+    public void GetHint_IsOffUntilTheAdministratorSwitchesItOn()
+    {
+        PluginTestHost.WithConfiguration(new PluginConfiguration());
+        var controller = CreateController(PluginStatus.Active);
+
+        var result = controller.GetHint().Value!;
+
+        Assert.False(result.Enabled);
+        Assert.Equal(PluginConfiguration.DefaultHintText, result.Text);
+        Assert.Equal(1, result.Revision);
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
+    public void GetHint_ReportsTheAdministratorsHint()
+    {
+        PluginTestHost.WithConfiguration(new PluginConfiguration { HintEnabled = true, HintText = "  Ask for films here  ", HintRevision = 3 });
+        var controller = CreateController(PluginStatus.Active);
+
+        var result = controller.GetHint().Value!;
+
+        Assert.True(result.Enabled);
+        Assert.Equal("Ask for films here", result.Text);
+        Assert.Equal(3, result.Revision);
+    }
+
+    [Fact]
+    public void GetHint_IsOffWhileTheRequestsPageIsSwitchedOff()
+    {
+        PluginTestHost.WithConfiguration(new PluginConfiguration { Enabled = false, HintEnabled = true });
+        var controller = CreateController(PluginStatus.Active);
+
+        Assert.False(controller.GetHint().Value!.Enabled);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void GetHint_SaysTheDefaultWhenTheTextIsBlank(string? text)
+    {
+        PluginTestHost.WithConfiguration(new PluginConfiguration { HintEnabled = true, HintText = text! });
+        var controller = CreateController(PluginStatus.Active);
+
+        Assert.Equal(PluginConfiguration.DefaultHintText, controller.GetHint().Value!.Text);
+    }
+
+    [Fact]
+    public void GetHint_CutsALongHintShort()
+    {
+        PluginTestHost.WithConfiguration(new PluginConfiguration { HintEnabled = true, HintText = new string('a', 200) });
+        var controller = CreateController(PluginStatus.Active);
+
+        Assert.Equal(PluginConfiguration.MaxHintTextLength, controller.GetHint().Value!.Text.Length);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-4)]
+    public void GetHint_NeverGoesBelowTheFirstRevision(int revision)
+    {
+        PluginTestHost.WithConfiguration(new PluginConfiguration { HintRevision = revision });
+        var controller = CreateController(PluginStatus.Active);
+
+        Assert.Equal(1, controller.GetHint().Value!.Revision);
+    }
+
+    [Fact]
+    public void GetHint_StopsAnsweringWhenThePluginIsNotActive()
+    {
+        var controller = CreateController(PluginStatus.Disabled);
+
+        Assert.IsType<NotFoundResult>(controller.GetHint().Result);
+    }
+
+    // Controllers are routed before the plugin instance exists while Jellyfin starts.
+    [Fact]
+    public void GetHint_WithoutThePluginLoaded_IsOff()
+    {
+        var previous = Plugin.Instance;
+        typeof(Plugin).GetProperty(nameof(Plugin.Instance))!.SetValue(null, null);
+        try
+        {
+            var controller = CreateController(PluginStatus.Active);
+
+            var result = controller.GetHint().Value!;
+
+            Assert.False(result.Enabled);
+            Assert.Equal(PluginConfiguration.DefaultHintText, result.Text);
+        }
+        finally
+        {
+            typeof(Plugin).GetProperty(nameof(Plugin.Instance))!.SetValue(null, previous);
+        }
+    }
+
     private static SeerrIntegrationController CreateController(PluginStatus status)
         => CreateController(Manager(status, proxyStatus: PluginStatus.Active));
 

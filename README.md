@@ -40,6 +40,7 @@ A Jellyfin plugin that adds a **Requests** page to Jellyfin Web. Users browse tr
 ## Features
 
 - Requests entry in the navigation: the side menu in the Desktop, Mobile and TV display modes, and the app bar and phone menu in the default display mode
+- An optional menu hint: a small arrow and a line of your own text by the menu button, pointing each user to Requests until they open it or close the hint
 - Trending, popular and upcoming movies and series, with poster badges for available, requested and pending titles
 - Search with poster results
 - Movie and series details with recommendations
@@ -83,7 +84,7 @@ A Jellyfin plugin that adds a **Requests** page to Jellyfin Web. Users browse tr
 3. Open **Dashboard -> Plugins -> Seerr Integration** and check that every status line is green
 4. Reload Jellyfin Web. **Requests** appears in the navigation
 
-The settings page has one switch, to show or hide the Requests page. What each user may request is set in Seerr, per user, as usual.
+The settings page has a switch to show or hide the Requests page, and the menu hint: whether it shows, what it says, and a button to show it again to everyone who already dealt with it. What each user may request is set in Seerr, per user, as usual.
 
 ## How requests are attributed
 

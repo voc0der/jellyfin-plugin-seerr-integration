@@ -128,6 +128,52 @@ depends on how Jellyfin Web is built, though: if the registry or the export is n
 changes and a phone keeps the app bar links on Requests. Requests is never added to those links
 below the breakpoint, on any route.
 
+## Menu hint
+
+An optional hint points users at Requests: a small arrow under the menu button with a line of
+text beside it, and a close button. It is off until the administrator switches it on, and says
+whatever they write there (80 characters at most).
+
+| Layout | The arrow points at |
+| --- | --- |
+| Auto, narrow screen (and the Jellyfin Android app) | the Open Menu button, found by its `MenuIcon`, which does not change with the language |
+| Auto, wide screen | the Requests link in the app bar |
+| Desktop, Mobile (Legacy) | `.mainDrawerButton` |
+| TV | nothing: the menu cannot be reached, so the hint is not shown |
+
+It shows on Home only, where users land. Elsewhere a menu button may open another menu (the
+dashboard's) or there may be none (the player). While the menu is open the arrow steps aside and
+the Requests entry carries a small dot instead. The arrow nudges gently, and keeps still for anyone
+who asked their system for less motion.
+
+The hint is done for a user once they close it, tap it (which opens Requests) or open Requests any
+other way. That is kept per user, on the server, so it follows them to every device: in their own
+Jellyfin display preferences, under an entry of the plugin's own (`seerr-integration-hint`,
+client `jellyfin-plugin-hints`), never in the one Jellyfin Web keeps its settings in. A display
+preferences write replaces the entry's custom preferences, so the page writes back the whole
+entry it read, as one call sent with `keepalive` so it lands even when the app is closed straight
+after. The entry stores the hint revision the user dealt with. **Show the hint again to everyone**
+raises the revision, and everyone with an older one sees it again.
+
+The page reads the hint from `GET Plugins/SeerrIntegration/Hint`, which any signed-in user may
+call. It only shows the hint to a user who can use Requests: the same `auth/me` gate the page uses.
+
+### One hint per visit
+
+Arr Calendar has the same hint for its Calendar, and Requests goes first. On a visit the page
+publishes its decision on `window.SeerrIntegration.hint.state`, and raises `seerr-integration:hint`
+on `document` when it changes:
+
+```text
+pending   still deciding
+shown     its hint is up this visit (it stays shown after the user deals with it)
+none      nothing to show this visit
+```
+
+Arr Calendar waits while it is `pending` (ten seconds at most) and skips a visit in which it is
+`shown`, so its hint comes on the user's next visit. Whichever hint shows also claims
+`window.__jellyfinNavHint`, and neither shows while another plugin holds it.
+
 ## The page
 
 The page owns `#/requests`. Its views are query parameters on that one path
@@ -217,6 +263,7 @@ plugin's script as one file.
 tests/Jellyfin.Plugin.SeerrIntegration.Tests   xUnit: the injector bridge, registration, the asset endpoint
 tests/web                                      node:test: permissions, request states, routes, the proxy client
 tests/e2e                                      Playwright: Jellyfin 12.4, Seerr Proxy, JavaScript Injector, real Seerr
+tests/e2e/android.mjs                          the menu hint in the official Jellyfin Android app, locally
 ```
 
 The end-to-end harness installs the released Seerr Proxy and JavaScript Injector next to this

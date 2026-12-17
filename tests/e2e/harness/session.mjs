@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { jellyfin, PLUGIN_ID } from './stack.mjs';
 
 export function stack() {
     return JSON.parse(process.env.SEERR_INTEGRATION_E2E);
@@ -39,4 +40,19 @@ export async function seerrRequests() {
 
 export async function seerrRequestsFor(tmdbId) {
     return (await seerrRequests()).filter(request => request.media && request.media.tmdbId === tmdbId);
+}
+
+// Changes this plugin's settings as the admin would, keeping the rest.
+export async function pluginSettings(values) {
+    const { base, adminToken } = stack();
+    const config = await jellyfin(base, 'GET', `/Plugins/${PLUGIN_ID}/Configuration`, { token: adminToken });
+    await jellyfin(base, 'POST', `/Plugins/${PLUGIN_ID}/Configuration`, { token: adminToken, body: Object.assign(config, values) });
+}
+
+// Each call returns a hint revision newer than any before it, so whoever dealt with an earlier one
+// sees the hint again: a clean start for every test without touching anyone's preferences.
+let hintRevision = Math.floor(Date.now() / 1000) % 1_000_000_000;
+export function nextHintRevision() {
+    hintRevision += 1;
+    return hintRevision;
 }
