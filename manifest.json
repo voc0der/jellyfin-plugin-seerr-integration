@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/voc0der/jellyfin-plugin-seerr-integration/main/icon.png",
     "versions": [
       {
+        "version": "1.0.0.6",
+        "changelog": "## What's Changed\n\n- test(android): drive the menu hint in the official Jellyfin Android app (c4f3859)\n- feat(hint): point users to Requests with an optional menu hint (1b04ca7)\n- chore(release): update the plugin catalogue for 1.0.0.5 (779356a)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-seerr-integration/compare/1.0.0.5...1.0.0.6\n",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/voc0der/jellyfin-plugin-seerr-integration/releases/download/1.0.0.6/Seerr_Integration_1.0.0.6.zip",
+        "checksum": "fc7a762ce607761c30b1a246d6045106",
+        "timestamp": "2026-12-17T22:44:19Z"
+      },
+      {
         "version": "1.0.0.5",
         "changelog": "## What's Changed\n\n- test(coverage): cover the injector search and a start without the plugin, and hold 98.5% (57bb146)\n- refactor(browser): search for the injector over a list of assemblies (c197fa6)\n- test(coverage): cover uninstalling and a failing settings-save hook, and hold 95% (#17) (5f1d305)\n- chore(deps): update dependency microsoft.net.test.sdk to 18.13.0 (#16) (203b200)\n- chore(release): update the plugin catalogue for 1.0.0.4 (16e9299)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-seerr-integration/compare/1.0.0.4...1.0.0.5\n",
         "targetAbi": "12.0.0.0",
