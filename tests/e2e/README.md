@@ -7,6 +7,11 @@ It checks that Requests appears in each display mode's navigation, that a phone 
 menu on the Requests page, as on Home, that discovery, search, details, requests, edits and
 cancels work, and that every request lands in Seerr as the user who made it.
 
+`hint.spec.mjs` covers the menu hint: where it points in each layout, that closing it, tapping it
+or opening Requests is remembered for the user on every device, that it stays on Home, that
+**Show the hint again to everyone** brings it back, and that an unlinked user, TV mode or a hint
+switched off shows nothing.
+
 ## Running
 
 Needs Docker, the .NET 10 SDK, Node and internet access (Seerr reads TMDB).

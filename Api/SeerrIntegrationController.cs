@@ -1,5 +1,6 @@
 using System.Net.Mime;
 using Jellyfin.Plugin.SeerrIntegration.Browser;
+using Jellyfin.Plugin.SeerrIntegration.Configuration;
 using Jellyfin.Plugin.SeerrIntegration.Models;
 using MediaBrowser.Common.Api;
 using MediaBrowser.Common.Plugins;
@@ -80,6 +81,43 @@ public class SeerrIntegrationController : ControllerBase
             : "no-cache";
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(stream, file.ContentType);
+    }
+
+    /// <summary>
+    /// Gets the menu hint the Requests page shows to point the user at Requests.
+    /// </summary>
+    /// <remarks>
+    /// Any signed-in user reads it. Whether this user has already dealt with it is theirs to
+    /// keep, in their own display preferences, so the server holds nothing per user here.
+    /// </remarks>
+    /// <response code="200">The hint.</response>
+    /// <response code="404">The plugin is not active.</response>
+    /// <returns>The hint.</returns>
+    [HttpGet("Hint")]
+    [Produces(MediaTypeNames.Application.Json)]
+    [ProducesResponseType(typeof(HintResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<HintResponse> GetHint()
+    {
+        if (!IsPluginActive())
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        var configuration = SeerrIntegrationPlugin.Instance?.Configuration ?? new PluginConfiguration();
+        var text = configuration.HintText?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            text = PluginConfiguration.DefaultHintText;
+        }
+
+        return new HintResponse
+        {
+            Enabled = configuration.Enabled && configuration.HintEnabled,
+            Text = text.Length > PluginConfiguration.MaxHintTextLength ? text[..PluginConfiguration.MaxHintTextLength] : text,
+            Revision = Math.Max(1, configuration.HintRevision)
+        };
     }
 
     /// <summary>

@@ -25,6 +25,38 @@
                     </div>
 
                     <div class="verticalSection" style="margin-top: 2em;">
+                        <h2 class="sectionTitle">Menu hint</h2>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label>
+                                <input id="chkHintEnabled" type="checkbox" is="emby-checkbox" />
+                                <span>Point users to Requests with a hint</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">
+                                On Home, a small arrow and a line of text point at the menu button, or at the
+                                Requests link on a wide screen, until the user opens Requests or closes the hint.
+                                Only users who can use Requests see it. When Arr Calendar has a hint too, this one
+                                comes first, and the Calendar's shows on a later visit.
+                            </div>
+                        </div>
+
+                        <div class="inputContainer">
+                            <input id="txtHintText" type="text" is="emby-input" maxlength="80" label="Hint text" placeholder="Request movies and shows here" />
+                            <div class="fieldDescription">Up to 80 characters. Empty uses the default.</div>
+                        </div>
+
+                        <div>
+                            <button id="btnShowHintAgain" is="emby-button" type="button" class="raised">
+                                <span>Show the hint again to everyone</span>
+                            </button>
+                            <div class="fieldDescription">
+                                Saves these settings, and brings the hint back for users who already opened
+                                Requests or closed it.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="verticalSection" style="margin-top: 2em;">
                         <h2 class="sectionTitle">Status</h2>
                         <div id="statusList" class="fieldDescription" style="line-height: 1.8;"></div>
                         <div class="fieldDescription" style="margin-top: 1em;">
@@ -194,6 +226,8 @@
             Dashboard.showLoadingMsg();
             ApiClient.getPluginConfiguration(SeerrIntegrationConfig.pluginId).then(function (config) {
                 document.getElementById('chkEnabled').checked = !!seerrIntegrationValue(config, 'Enabled', 'enabled', true);
+                document.getElementById('chkHintEnabled').checked = !!seerrIntegrationValue(config, 'HintEnabled', 'hintEnabled', false);
+                document.getElementById('txtHintText').value = seerrIntegrationValue(config, 'HintText', 'hintText', '');
                 return seerrIntegrationLoadStatus();
             }).then(function () {
                 Dashboard.hideLoadingMsg();
@@ -203,15 +237,18 @@
             });
         });
 
-        window.SeerrIntegrationConfigSubmit = function (e) {
-            if (e && typeof e.preventDefault === 'function') {
-                e.preventDefault();
-            }
-
+        function seerrIntegrationSave(showHintAgain) {
             Dashboard.showLoadingMsg();
 
             ApiClient.getPluginConfiguration(SeerrIntegrationConfig.pluginId).then(function (config) {
                 seerrIntegrationSetValue(config, 'Enabled', 'enabled', document.getElementById('chkEnabled').checked);
+                seerrIntegrationSetValue(config, 'HintEnabled', 'hintEnabled', document.getElementById('chkHintEnabled').checked);
+                seerrIntegrationSetValue(config, 'HintText', 'hintText', document.getElementById('txtHintText').value.trim());
+                if (showHintAgain) {
+                    var revision = parseInt(seerrIntegrationValue(config, 'HintRevision', 'hintRevision', 1), 10) || 1;
+                    seerrIntegrationSetValue(config, 'HintRevision', 'hintRevision', Math.max(1, revision) + 1);
+                }
+
                 return ApiClient.updatePluginConfiguration(SeerrIntegrationConfig.pluginId, config).then(function (result) {
                     Dashboard.processPluginConfigurationUpdateResult(result);
                     return seerrIntegrationLoadStatus();
@@ -220,7 +257,18 @@
                 Dashboard.hideLoadingMsg();
                 Dashboard.alert('Failed to save Seerr Integration configuration.');
             });
+        }
 
+        document.getElementById('btnShowHintAgain').addEventListener('click', function () {
+            seerrIntegrationSave(true);
+        });
+
+        window.SeerrIntegrationConfigSubmit = function (e) {
+            if (e && typeof e.preventDefault === 'function') {
+                e.preventDefault();
+            }
+
+            seerrIntegrationSave(false);
             return false;
         };
         </script>

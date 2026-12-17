@@ -159,7 +159,7 @@ async function retry(fn, attempts = 30) {
     throw last;
 }
 
-async function jellyfin(base, method, path, { token, body } = {}) {
+export async function jellyfin(base, method, path, { token, body } = {}) {
     const response = await fetch(base + path, {
         method,
         headers: {
