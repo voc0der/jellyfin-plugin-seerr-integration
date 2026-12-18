@@ -464,7 +464,7 @@ test('describeError explains every way the page can be blocked', () => {
 });
 
 test('the menu hint is due while it is on and newer than what the user dealt with', () => {
-    const hint = (overrides) => Object.assign({ Enabled: true, Text: 'Request movies and shows here', Revision: 2 }, overrides);
+    const hint = (overrides) => Object.assign({ Enabled: true, Text: 'Request movies & shows', Revision: 2 }, overrides);
     assert.equal(model.hintIsDue(hint(), undefined), true);
     assert.equal(model.hintIsDue(hint(), '1'), true);
     assert.equal(model.hintIsDue(hint(), '2'), false);
@@ -511,4 +511,17 @@ test('the menu hint points under its target, with the bubble on the side that ha
     assert.equal(tight.bubble.left, 12);
     const edge = plain(model.placeHint({ left: 300, top: 0, width: 10, height: 40 }, { width: 310, height: 30 }, { width: 320, height: 600 }));
     assert.equal(edge.bubble.left, 8);
+});
+
+test('beside a menu button the hint stays in its bar, and ends before the next control', () => {
+    const button = { left: 13, top: 1, width: 46, height: 46 };
+    // A phone's app bar, its next control at 201: 201 - 59 - a 4px gap either side.
+    assert.equal(model.hintBarRoom(button, 201), 134);
+    // A 320px phone: too little room, so the hint goes under the button instead.
+    assert.equal(model.hintBarRoom({ left: 11, top: 1, width: 46, height: 46 }, 131), 66);
+
+    // The bubble starts just after the button, with the arrow 8px inside it.
+    const place = JSON.parse(JSON.stringify(model.placeHintInBar(button, { width: 134, height: 30 })));
+    assert.deepEqual(place, { side: 'right', arrow: { left: 71, top: 16 }, bubble: { left: 63, top: 9 } });
+    assert.ok(place.bubble.left + 134 <= 201 - 4, 'a full-width bubble still ends before the next control');
 });

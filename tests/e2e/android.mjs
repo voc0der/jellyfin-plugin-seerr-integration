@@ -195,12 +195,20 @@ async function journey(stack, device) {
     let page = await webPage(device);
     await signIn(page, alice);
 
-    console.log('The hint points at the menu button');
+    console.log('The hint sits beside the menu button, inside the app bar');
     assert.equal(await hintState(page), 'shown');
     await page.locator(`${HINT} .sui-hint-bubble`).waitFor();
-    const [arrow, button] = await Promise.all([page.locator(`${HINT} .sui-hint-arrow`).boundingBox(), page.locator(MENU_BUTTON).boundingBox()]);
-    assert.ok(Math.abs(arrow.x + 6 - (button.x + button.width / 2)) < 2, 'the arrow is under the middle of the menu button');
-    assert.ok(arrow.y >= button.y + button.height - 4 && arrow.y < button.y + button.height + 8, 'the arrow sits just under the menu button');
+    assert.equal(await page.locator(HINT).getAttribute('data-mode'), 'bar');
+    const [arrow, bubble, button, bar] = await Promise.all([
+        page.locator(`${HINT} .sui-hint-arrow`).boundingBox(),
+        page.locator(`${HINT} .sui-hint-bubble`).boundingBox(),
+        page.locator(MENU_BUTTON).boundingBox(),
+        page.locator('.MuiAppBar-root').boundingBox()
+    ]);
+    const middle = button.y + button.height / 2;
+    assert.ok(arrow.x >= button.x + button.width && arrow.x < button.x + button.width + 16, 'the arrow starts just after the menu button');
+    assert.ok(Math.abs(arrow.y + arrow.height / 2 - middle) < 2 && Math.abs(bubble.y + bubble.height / 2 - middle) < 2, 'the hint is level with the menu button');
+    assert.ok(bubble.y + bubble.height <= bar.y + bar.height, 'the hint covers nothing below the app bar');
     await screenshot('1-hint');
 
     console.log('Opening the menu marks Requests');
