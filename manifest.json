@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/voc0der/jellyfin-plugin-seerr-integration/main/icon.png",
     "versions": [
       {
+        "version": "1.0.0.7",
+        "changelog": "## What's Changed\n\n- fix(hint): sit beside the menu button inside the app bar on phones (1dc00a4)\n- chore(release): update the plugin catalogue for 1.0.0.6 (9231529)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-seerr-integration/compare/1.0.0.6...1.0.0.7\n",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/voc0der/jellyfin-plugin-seerr-integration/releases/download/1.0.0.7/Seerr_Integration_1.0.0.7.zip",
+        "checksum": "db9643e15c3f5a462d30beec8d6b36e2",
+        "timestamp": "2026-12-18T19:42:56Z"
+      },
+      {
         "version": "1.0.0.6",
         "changelog": "## What's Changed\n\n- test(android): drive the menu hint in the official Jellyfin Android app (c4f3859)\n- feat(hint): point users to Requests with an optional menu hint (1b04ca7)\n- chore(release): update the plugin catalogue for 1.0.0.5 (779356a)\n\n**Full Changelog**: https://github.com/voc0der/jellyfin-plugin-seerr-integration/compare/1.0.0.5...1.0.0.6\n",
         "targetAbi": "12.0.0.0",
