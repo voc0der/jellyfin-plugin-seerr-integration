@@ -10,7 +10,7 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>
     /// What the menu hint says when the administrator has not written anything.
     /// </summary>
-    public const string DefaultHintText = "Request movies and shows here";
+    public const string DefaultHintText = "Request movies & shows";
 
     /// <summary>
     /// The longest hint the page shows. It sits by the menu button on a phone, so it stays short.

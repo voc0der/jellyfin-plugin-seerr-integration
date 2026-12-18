@@ -90,6 +90,23 @@ The settings page has a switch to show or hide the Requests page, and the menu h
 
 The page sends every Seerr call to Seerr Proxy with the user's own Jellyfin session. The proxy finds that user's linked Seerr account and makes the call as that account. The page never sends a user id and never talks to Seerr directly, and Seerr's API key stays on the server. Details are in [docs/DESIGN.md](docs/DESIGN.md).
 
+## Matching a custom theme
+
+The menu hint takes its colours from Jellyfin's theme. A theme set in **Branding -> Custom CSS**
+that brings its own palette can colour the hint with four variables, added after the theme's
+`@import`. For [Zombie](https://github.com/MakD/zombie-release), for example:
+
+```css
+:root {
+  --plugin-hint-accent: rgb(var(--accent));
+  --plugin-hint-background: rgb(var(--dark));
+  --plugin-hint-text: rgb(var(--white-off));
+  --plugin-hint-border: rgb(var(--dark-highlight));
+}
+```
+
+Seerr Integration and Arr Calendar read the same four, so one block themes both hints.
+
 ## Build Manually
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development information.

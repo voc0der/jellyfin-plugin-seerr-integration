@@ -48,6 +48,7 @@ const hintSaved = page => page.waitForResponse(response => response.request().me
 // The arrow's tip sits just under the middle of what it points at.
 async function expectPointingAt(page, target) {
     await expect(page.locator(`${HINT} .sui-hint-bubble`)).toBeVisible();
+    await expect(page.locator(HINT)).toHaveAttribute('data-mode', 'below');
     expect(await page.locator(`${HINT} .sui-hint-arrow`).evaluate(arrow => getComputedStyle(arrow).animationName)).toBe('none');
     const [arrow, box] = await Promise.all([page.locator(`${HINT} .sui-hint-arrow`).boundingBox(), target.boundingBox()]);
     expect(arrow.y).toBeGreaterThanOrEqual(box.y + box.height);
@@ -56,13 +57,41 @@ async function expectPointingAt(page, target) {
     expect(Math.abs(tipX - (box.x + box.width / 2))).toBeLessThan(2);
 }
 
+
+// Beside a menu button the hint sits inside the bar, so nothing on the page is covered: the arrow
+// just after the button and level with it, and the bubble ending before the next control on that row.
+async function expectBesideMenuButton(page, button) {
+    await expect(page.locator(`${HINT} .sui-hint-bubble`)).toBeVisible();
+    await expect(page.locator(HINT)).toHaveAttribute('data-mode', 'bar');
+    expect(await page.locator(`${HINT} .sui-hint-arrow`).evaluate(arrow => getComputedStyle(arrow).animationName)).toBe('none');
+    const [arrow, bubble, box] = await Promise.all([
+        page.locator(`${HINT} .sui-hint-arrow`).boundingBox(),
+        page.locator(`${HINT} .sui-hint-bubble`).boundingBox(),
+        button.boundingBox()
+    ]);
+    const middle = box.y + box.height / 2;
+    expect(arrow.x).toBeGreaterThanOrEqual(box.x + box.width);
+    expect(arrow.x).toBeLessThan(box.x + box.width + 16);
+    expect(Math.abs(arrow.y + arrow.height / 2 - middle)).toBeLessThan(2);
+    expect(Math.abs(bubble.y + bubble.height / 2 - middle)).toBeLessThan(2);
+    const next = await button.evaluate(node => {
+        const own = node.getBoundingClientRect();
+        const bar = node.closest('.MuiToolbar-root, .skinHeader');
+        return Math.min(...Array.from(bar.querySelectorAll('button, a[href]'))
+            .map(control => control.getBoundingClientRect())
+            .filter(other => other.width > 0 && other.left >= own.right - 1 && other.top < own.bottom && other.bottom > own.top)
+            .map(other => other.left));
+    });
+    expect(bubble.x + bubble.width).toBeLessThanOrEqual(next);
+}
+
 test('a phone gets the hint by the menu button, and closing it is remembered on every device', async ({ browser }) => {
     await showHint();
     const first = await phone(browser, stack().users.alice);
     try {
         await expect.poll(() => hintState(first.page)).toBe('shown');
         await expect(first.page.locator(`${HINT} .sui-hint-text`)).toHaveText('Ask for films here');
-        await expectPointingAt(first.page, first.page.locator('.MuiAppBar-root button:has(svg[data-testid="MenuIcon"])'));
+        await expectBesideMenuButton(first.page, first.page.locator('.MuiAppBar-root button:has(svg[data-testid="MenuIcon"])'));
         expect(await first.page.evaluate(() => window.__jellyfinNavHint)).toEqual({ owner: 'seerr-integration' });
 
         const saved = hintSaved(first.page);
@@ -118,7 +147,7 @@ test('a wide screen points at the Requests link, and tapping the hint opens Requ
     const link = page.locator('.MuiAppBar-root [data-seerr-integration-nav="appbar"]');
     await expectPointingAt(page, link);
     // An empty text is the default.
-    await expect(page.locator(`${HINT} .sui-hint-text`)).toHaveText('Request movies and shows here');
+    await expect(page.locator(`${HINT} .sui-hint-text`)).toHaveText('Request movies & shows');
 
     const saved = hintSaved(page);
     await page.locator(`${HINT} .sui-hint-text`).click();
@@ -129,11 +158,23 @@ test('a wide screen points at the Requests link, and tapping the hint opens Requ
     await expect.poll(() => hintState(page)).toBe('none');
 });
 
+test('a phone too narrow for the hint beside the menu button gets it under the button', async ({ browser }) => {
+    await showHint();
+    const context = await browser.newContext({ ...PHONE, viewport: { width: 320, height: 640 } });
+    try {
+        const page = await context.newPage();
+        await signIn(page, stack().users.bob);
+        await expectPointingAt(page, page.locator('.MuiAppBar-root button:has(svg[data-testid="MenuIcon"])'));
+    } finally {
+        await context.close();
+    }
+});
+
 test('the legacy layout points at its menu button and marks the drawer entry', async ({ browser }) => {
     await showHint();
     const { context, page } = await phone(browser, stack().users.alice, 'mobile-legacy');
     try {
-        await expectPointingAt(page, page.locator('.mainDrawerButton'));
+        await expectBesideMenuButton(page, page.locator('.mainDrawerButton'));
         await page.locator('.mainDrawerButton').click();
         await expect(page.locator('.mainDrawer [data-seerr-integration-nav="drawer"]')).toHaveClass(/sui-hint-entry/);
         await expect(page.locator(HINT)).toBeHidden();

@@ -130,21 +130,40 @@ below the breakpoint, on any route.
 
 ## Menu hint
 
-An optional hint points users at Requests: a small arrow under the menu button with a line of
-text beside it, and a close button. It is off until the administrator switches it on, and says
+An optional hint points users at Requests: a small arrow by the menu button with a line of text
+beside it, and a close button. It is off until the administrator switches it on, and says
 whatever they write there (80 characters at most).
 
 | Layout | The arrow points at |
 | --- | --- |
-| Auto, narrow screen (and the Jellyfin Android app) | the Open Menu button, found by its `MenuIcon`, which does not change with the language |
+| Auto, narrow screen (and the Jellyfin Android app) | the Open Menu button, found by its `MenuIcon`, which does not change with the language; the hint sits beside it in the app bar |
 | Auto, wide screen | the Requests link in the app bar |
-| Desktop, Mobile (Legacy) | `.mainDrawerButton` |
+| Desktop, Mobile (Legacy) | `.mainDrawerButton`; the hint sits beside it in the header |
 | TV | nothing: the menu cannot be reached, so the hint is not shown |
 
 It shows on Home only, where users land. Elsewhere a menu button may open another menu (the
 dashboard's) or there may be none (the player). While the menu is open the arrow steps aside and
 the Requests entry carries a small dot instead. The arrow nudges gently, and keeps still for anyone
 who asked their system for less motion.
+
+Beside a menu button the hint sits inside the bar, as one bubble from the button to the next control
+on its row, with a short arrow at its start pointing back at the button. On a phone that is the free
+space in the app bar (the legacy header's logo may be covered, never a control), so the hint covers
+nothing on the page. There, text is set smaller and cut to two lines, so a phone fits about 30
+characters. Under a link, or when a bar has less than 120 pixels free (a 320 pixel phone), it goes
+under the target instead, with a curved arrow.
+
+The hint follows Jellyfin's theme variables. A theme that brings its own palette, such as one set
+in Branding's Custom CSS, can colour it through these, which Arr Calendar's hint reads too:
+
+```css
+:root {
+  --plugin-hint-accent: ...;      /* the arrow and the dot in the menu */
+  --plugin-hint-background: ...;  /* the bubble */
+  --plugin-hint-text: ...;
+  --plugin-hint-border: ...;
+}
+```
 
 The hint is done for a user once they close it, tap it (which opens Requests) or open Requests any
 other way. That is kept per user, on the server, so it follows them to every device: in their own
