@@ -49,7 +49,7 @@ The coverage badge in the README is a **manually updated** number, measured the 
 overall line rate of a Release test run, with no exclusions. It covers the C# only. Refresh it in
 the same commit as any change that moves it meaningfully.
 
-Lint fails when that line coverage is below **98.5%** (`coverage-minimum` in
+Lint fails when that line coverage is below **99.5%** (`coverage-minimum` in
 `.github/workflows/lint.yml`), counted from the same Release run without rounding.
 
 ```bash
