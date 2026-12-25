@@ -6,24 +6,28 @@ name: Requests page
 # above all that every request lands in Seerr as the user who made it. A page that requests
 # as the wrong user builds, loads and passes every unit test, so nothing else here would notice.
 #
-# Only for changes that can affect the page: its script and loader, the endpoint serving them,
-# and the harness itself.
+# Only for changes that can affect the page: its script and loader, any of the plugin's code, and
+# the harness itself.
 
 on:
   pull_request:
     branches: [ main ]
     paths:
+      - '**.cs'
+      - '*.csproj'
       - 'Web/**'
       - 'Browser/**'
-      - 'Api/**'
+      - 'Configuration/**'
       - 'tests/e2e/**'
       - '.github/workflows/e2e.yml'
   push:
     branches: [ main ]
     paths:
+      - '**.cs'
+      - '*.csproj'
       - 'Web/**'
       - 'Browser/**'
-      - 'Api/**'
+      - 'Configuration/**'
       - 'tests/e2e/**'
       - '.github/workflows/e2e.yml'
   workflow_dispatch:
