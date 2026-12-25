@@ -63,13 +63,9 @@ public class SeerrIntegrationController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult GetClientFile([FromRoute] string fileName, [FromQuery] string? v)
     {
-        if (!IsPluginActive() || !ClientFiles.TryGetValue(fileName, out var file))
-        {
-            return NotFound();
-        }
-
-        var stream = typeof(SeerrIntegrationController).Assembly.GetManifestResourceStream(file.Resource);
-        if (stream is null)
+        if (!IsPluginActive()
+            || !ClientFiles.TryGetValue(fileName, out var file)
+            || typeof(SeerrIntegrationController).Assembly.GetManifestResourceStream(file.Resource) is not { } stream)
         {
             return NotFound();
         }
