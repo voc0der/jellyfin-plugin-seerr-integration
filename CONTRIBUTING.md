@@ -36,8 +36,8 @@ nothing but Node.
 
 `tests/e2e` drives the page in a real Jellyfin with Seerr Proxy, JavaScript Injector and a real
 Seerr. It is the only test of where navigation lands, of the page inside Jellyfin Web, and of who
-Seerr records as the requester. Run it after any change under `Web/`, `Browser/` or `Api/`; see
-[tests/e2e/README.md](tests/e2e/README.md). CI runs it for those paths too.
+Seerr records as the requester. Run it after any change to the plugin's code or its page; see
+[tests/e2e/README.md](tests/e2e/README.md). CI runs it for those changes too.
 
 The rules in [docs/DESIGN.md](docs/DESIGN.md#identity) are requirements. A change that breaks one
 of them is a bug even if every test passes.
