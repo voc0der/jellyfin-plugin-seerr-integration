@@ -69,12 +69,13 @@ Web's `index.html` at request time through an `IStartupFilter`. Nothing is writt
 no bundle is patched, and the same build serves Jellyfin 10.11 and 12.
 
 This plugin registers one small ES5 loader (`Browser/bootstrap.js`) as a script that requires
-authentication. The loader adds a script tag for
-`Plugins/SeerrIntegration/Client/seerr-integration.js?v=<plugin version>`, built with
-`ApiClient.getUrl` so a base URL is honoured. The page's code is therefore its own file: it can
-use ES2015, a syntax error cannot break other plugins' scripts, and an upgrade replaces it
-without touching the injector's configuration. The URL carries the version, so it is cached for
-good and changes with each release.
+authentication. The loader asks for
+`Plugins/SeerrIntegration/Client/seerr-integration.js?v=<plugin version>` with the user's login and
+runs it. A script tag cannot carry the login, and an open script would tell anyone that the plugin
+is installed. The URL is built with `ApiClient.getUrl`, so a base URL is honoured. The page's code
+is therefore its own file: it can use ES2015, a syntax error cannot break other plugins' scripts,
+and an upgrade replaces it without touching the injector's configuration. The URL carries the
+version, so the browser caches it for good and it changes with each release.
 
 The injector keeps plugin scripts in its own configuration and never prunes them, so the plugin
 unregisters its loader when it is uninstalled, and the loader fails quietly if the script cannot

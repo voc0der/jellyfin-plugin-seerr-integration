@@ -48,7 +48,8 @@ public class SeerrIntegrationController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a file of the Requests page.
+    /// Gets a file of the Requests page. Signed-in users only, so that nobody else can tell that the
+    /// plugin is installed.
     /// </summary>
     /// <param name="fileName">The file name.</param>
     /// <param name="v">The plugin version the loader asked for; a match is cached for good.</param>
@@ -56,9 +57,6 @@ public class SeerrIntegrationController : ControllerBase
     /// <response code="404">The plugin is not active, or no such file exists.</response>
     /// <returns>The file contents.</returns>
     [HttpGet("Client/{fileName}")]
-    // Loaded with a script tag, which cannot carry Jellyfin's authorization header. The file
-    // is the same public code for everyone and holds nothing about any user or server.
-    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult GetClientFile([FromRoute] string fileName, [FromQuery] string? v)
@@ -73,7 +71,7 @@ public class SeerrIntegrationController : ControllerBase
         // The loader asks for its own version, so a matching URL never changes content. Any
         // other URL is revalidated, so a stale loader still gets the current page.
         Response.Headers.CacheControl = string.Equals(v, BrowserScriptRegistrar.GetVersion(), StringComparison.Ordinal)
-            ? "public, max-age=31536000, immutable"
+            ? "private, max-age=31536000, immutable"
             : "no-cache";
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(stream, file.ContentType);

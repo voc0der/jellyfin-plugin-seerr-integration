@@ -89,6 +89,23 @@ test('Requests sits right after Home in the legacy drawer', async ({ page }) => 
     await expect(entry).toHaveClass(/navMenuOption-selected/);
 });
 
+test('the page is served to signed-in users only', async ({ page }) => {
+    const served = [];
+    page.on('response', response => {
+        if (response.url().includes('/Plugins/SeerrIntegration/')) {
+            served.push([response.url(), response.status()]);
+        }
+    });
+    await signIn(page, stack().users.alice);
+    await openRequests(page);
+
+    expect(served.some(([url]) => url.includes('/Client/seerr-integration.js'))).toBeTruthy();
+    for (const [url, status] of served) {
+        expect(status, url).toBe(200);
+        expect((await fetch(url)).status, url).toBe(401);
+    }
+});
+
 test('Requests sits after Favorites in the Modern app bar', async ({ page }) => {
     await signIn(page, stack().users.alice);
     const entry = page.locator('.MuiAppBar-root [data-seerr-integration-nav="appbar"]');
