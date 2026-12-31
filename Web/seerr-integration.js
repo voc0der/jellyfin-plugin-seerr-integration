@@ -40,8 +40,7 @@
 
     function readVersion() {
         const script = document.currentScript;
-        const match = script && /[?&]v=([^&#]+)/.exec(script.src || '');
-        return match ? decodeURIComponent(match[1]) : 'dev';
+        return (script && script.getAttribute('data-version')) || 'dev';
     }
 
     // ---------------------------------------------------------------------------------

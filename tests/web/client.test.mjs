@@ -15,7 +15,7 @@ const SOURCE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../..
 
 function load() {
     const window = { __seerrIntegrationNoInit: true };
-    const document = { currentScript: { src: 'http://jf/Plugins/SeerrIntegration/Client/seerr-integration.js?v=1.0.0.7' } };
+    const document = { currentScript: { getAttribute: name => (name === 'data-version' ? '1.0.0.7' : null) } };
     vm.runInNewContext(SOURCE, { window, document, URLSearchParams, console });
     return window.SeerrIntegration;
 }
@@ -27,7 +27,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const user = (id, permissions) => ({ id, permissions });
 const request = (overrides) => Object.assign({ id: 10, status: R.PENDING, type: 'movie', is4k: false, requestedBy: { id: 1 } }, overrides);
 
-test('reads its own version from the script URL', () => {
+test('reads its own version from the loader', () => {
     assert.equal(version, '1.0.0.7');
 });
 

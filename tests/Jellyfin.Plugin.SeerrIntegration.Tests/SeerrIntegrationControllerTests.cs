@@ -33,7 +33,7 @@ public class SeerrIntegrationControllerTests
 
         controller.GetClientFile("seerr-integration.js", BrowserScriptRegistrar.GetVersion());
 
-        Assert.Equal("public, max-age=31536000, immutable", controller.Response.Headers.CacheControl.ToString());
+        Assert.Equal("private, max-age=31536000, immutable", controller.Response.Headers.CacheControl.ToString());
     }
 
     [Theory]
